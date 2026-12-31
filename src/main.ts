@@ -32,8 +32,8 @@ async function bootstrap() {
   // CORS configuration.
   app.enableCors({
     origin: [
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
+      "https://famzorio.com",
+       "https://www.famzorio.com",
       // Add your frontend Vercel domain here:
       // "https://your-frontend.vercel.app",
     ],
