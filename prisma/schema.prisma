@@ -1,0 +1,723 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum RelationshipType {
+  PARENT
+  CHILD
+  SPOUSE
+  SIBLING
+  GRANDPARENT
+  GRANDCHILD
+  UNCLE
+  AUNT
+  NEPHEW
+  NIECE
+  COUSIN
+  OTHER
+}
+
+enum StoryVisibility {
+  PUBLIC
+  FAMILY
+  ME
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  FAMILY_CONFIRMED
+  HIGHLY_CONFIRMED
+  DISPUTED
+  UNKNOWN
+}
+
+enum FamilyPersonLifeStatus {
+  ALIVE
+  DECEASED
+  UNKNOWN
+}
+
+enum FamilyPersonStatus {
+  UNVERIFIED
+  INVITATION_PENDING
+  VERIFIED
+  DECEASED
+}
+
+enum FamilyPersonInviteStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  CANCELLED
+}
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum PrivacyLevel {
+  PUBLIC
+  FAMILY
+  PRIVATE
+}
+
+enum EventType {
+  BIRTHDAY
+  ANNIVERSARY
+  WEDDING
+  REUNION
+  GRADUATION
+  ACHIEVEMENT
+  MEMORIAL
+  FESTIVAL
+  FAMILY_MEETING
+  OTHER
+}
+
+enum NotificationType {
+  CONNECTION_REQUEST
+  CONNECTION_ACCEPTED
+  CONNECTION_REJECTED
+  FAMILY_INVITE
+  EVENT
+  SYSTEM
+}
+
+enum MemoryMood {
+  HAPPY
+  SAD
+  LOVE
+  FUNNY
+  GRATEFUL
+  MOTIVATED
+  PERSONAL
+}
+
+enum TraditionCategory {
+  FESTIVALS
+  RECIPES
+  FAMILY_CUSTOMS
+  TRADITIONAL_SKILLS
+  LANGUAGE
+  SONGS
+  FAMILY_VALUES
+  TRADITIONAL_DRESS
+  CULTURAL_PRACTICES
+  ELDER_KNOWLEDGE
+  ANCESTRAL_PLACES
+  FAMILY_OCCUPATION
+}
+
+model User {
+  id       String  @id @default(uuid())
+  email    String  @unique
+  username String  @unique
+  password String?
+  googleId String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile Profile?
+  privacy Privacy?
+  emozone Emozone?
+
+  familyMembers FamilyMember[]
+
+  relationshipsFrom Relationship[] @relation("PersonA")
+  relationshipsTo   Relationship[] @relation("PersonB")
+
+  sentConnections     ConnectionRequest[] @relation("Sender")
+  receivedConnections ConnectionRequest[] @relation("Receiver")
+
+  sentInvites     ConnectionInvite[] @relation("InviteSender")
+  receivedInvites ConnectionInvite[] @relation("InviteReceiver")
+
+  notifications Notification[]
+
+  stories           FamilyStory[]
+  timeline          Timeline[]
+  traditionsCreated FamilyTradition[]
+  voiceRecordings   VoiceRecording[]
+
+  eventsCreated         FamilyEvent[]          @relation("EventCreator")
+  temporaryMemories     TemporaryMemory[]
+  familyEventRecipients FamilyEventRecipient[] @relation("EventRecipientUser")
+  eventLikes            FamilyEventLike[]
+  familyEventsShared    FamilyEventRecipient[] @relation("EventSharedBy")
+  familyPeopleCreated   FamilyPerson[]         @relation("FamilyPersonCreatedBy")
+
+  linkedFamilyPeople FamilyPerson[] @relation("FamilyPersonLinkedUser")
+
+  familyPersonInvitesSent FamilyPersonInvite[] @relation("FamilyPersonInviteSender")
+
+  familyPersonRelationshipsCreated FamilyPersonRelationship[] @relation("FamilyPersonRelationshipCreatedBy")
+
+  feedbacks Feedback[]
+}
+
+model Profile {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  firstName   String
+  lastName    String?
+  displayName String?
+
+  dateOfBirth DateTime?
+  dateOfDeath DateTime?
+
+  gender Gender?
+
+  phone String?
+  bio   String?
+
+  profession String?
+  education  String?
+
+  location String?
+  village  String?
+  city     String?
+  state    String?
+  country  String?
+
+  bloodGroup    String?
+  nativePlace   String?
+  address       String?
+  postalCode    String?
+  fatherName    String?
+  motherName    String?
+  maritalStatus String?
+  spouseName    String?
+  motherTongue  String?
+  languages     String?
+
+  grandfatherName String?
+  grandmotherName String?
+  birthplace      String?
+  industry        String?
+
+  avatar String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Privacy {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  profileVisibility    PrivacyLevel @default(FAMILY)
+  locationVisibility   PrivacyLevel @default(FAMILY)
+  professionVisibility PrivacyLevel @default(FAMILY)
+  familyVisibility     PrivacyLevel @default(FAMILY)
+
+  discoveryEnabled         Boolean @default(true)
+  aiUsageEnabled           Boolean @default(true)
+  mobileSearchEnabled      Boolean @default(false)
+  grandparentSearchEnabled Boolean @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Emozone {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  story String?
+
+  interests String[]
+  skills    String[]
+
+  profession String?
+  dreams     String?
+
+  importantMoments String[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Family {
+  id String @id @default(uuid())
+
+  name        String
+  description String?
+
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members             FamilyMember[]
+  branches            FamilyBranch[]
+  relationships       Relationship[]
+  stories             FamilyStory[]
+  timeline            Timeline[]
+  events              FamilyEvent[]
+  traditions          FamilyTradition[]
+  people              FamilyPerson[]
+  personRelationships FamilyPersonRelationship[]
+}
+
+model FamilyMember {
+  id String @id @default(uuid())
+
+  familyId String
+  userId   String
+
+  joinedAt DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+}
+
+model FamilyBranch {
+  id String @id @default(uuid())
+
+  familyId String
+
+  name        String
+  description String?
+
+  createdAt DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model Relationship {
+  id String @id @default(uuid())
+
+  familyId String?
+
+  personAId String
+  personBId String
+
+  type RelationshipType
+
+  source       String?
+  verification VerificationStatus @default(UNVERIFIED)
+
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  personA User @relation("PersonA", fields: [personAId], references: [id], onDelete: Cascade)
+  personB User @relation("PersonB", fields: [personBId], references: [id], onDelete: Cascade)
+
+  connections ConnectionRequest[]
+}
+
+model TemporaryMemory {
+  id        String     @id @default(uuid())
+  userId    String
+  title     String
+  content   String     @db.Text
+  mood      MemoryMood @default(PERSONAL)
+  expiresAt DateTime
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model ConnectionRequest {
+  id String @id @default(uuid())
+
+  senderId   String
+  receiverId String
+
+  relationshipId String?
+
+  status ConnectionStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sender User @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  receiver User @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  relationship Relationship? @relation(fields: [relationshipId], references: [id], onDelete: SetNull)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([status])
+}
+
+model ConnectionInvite {
+  id String @id @default(uuid())
+
+  senderId String
+
+  receiverId String?
+
+  email    String?
+  phone    String?
+  username String?
+
+  relationshipType RelationshipType?
+
+  message String?
+
+  status ConnectionStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sender User @relation("InviteSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  receiver User? @relation("InviteReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([email])
+  @@index([phone])
+  @@index([username])
+  @@index([status])
+}
+
+model Notification {
+  id String @id @default(uuid())
+
+  userId String
+
+  type NotificationType
+
+  title   String
+  message String?
+
+  relatedId String?
+
+  read Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
+
+
+model FamilyStory {
+  id           String             @id @default(uuid())
+  familyId     String?
+  userId       String
+  title        String
+  content      String
+  generation   Int?
+  verification VerificationStatus @default(UNVERIFIED)
+  mediaUrl     String?
+  visibility   StoryVisibility    @default(ME)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family? @relation(fields: [familyId], references: [id], onDelete: SetNull)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+model Timeline {
+  id String @id @default(uuid())
+
+  familyId String
+  userId   String
+
+  title       String
+  description String?
+
+  eventDate DateTime?
+
+  createdAt DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FamilyEvent {
+  id          String  @id @default(uuid())
+  familyId    String?
+  createdById String
+
+  title       String
+  description String?
+  type        EventType
+  eventDate   DateTime
+  location    String?
+  imageUrl    String?
+
+  family Family? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  createdBy User @relation("EventCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  recipients FamilyEventRecipient[] @relation("EventRecipient")
+  likes      FamilyEventLike[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FamilyEventRecipient {
+  id         String  @id @default(uuid())
+  eventId    String
+  userId     String
+  sharedById String?
+
+  event FamilyEvent @relation("EventRecipient", fields: [eventId], references: [id], onDelete: Cascade)
+
+  user User @relation("EventRecipientUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  sharedBy User? @relation("EventSharedBy", fields: [sharedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@index([sharedById])
+}
+
+model FamilyEventLike {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  event FamilyEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model FamilyTradition {
+  id          String @id @default(uuid())
+  familyId    String
+  createdById String
+
+  category    TraditionCategory
+  title       String
+  description String?           @db.Text
+  content     String?           @db.Text
+
+  origin   String?
+  language String?
+  occasion String?
+
+  imageUrl String?
+  audioUrl String?
+
+  tags String[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([category])
+  @@index([createdById])
+}
+
+model VoiceRecording {
+  id           String   @id @default(uuid())
+  userId       String
+  title        String
+  personName   String
+  relationship String
+  description  String?
+  mimeType     String
+  audioData    Bytes
+  duration     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model FamilyPerson {
+  id String @id @default(uuid())
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  createdById String
+  createdBy   User   @relation("FamilyPersonCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+
+  // Connected only when this person has a verified Famzora account.
+  linkedUserId String?
+  linkedUser   User?   @relation("FamilyPersonLinkedUser", fields: [linkedUserId], references: [id], onDelete: SetNull)
+
+  firstName   String
+  lastName    String?
+  displayName String
+
+  gender Gender?
+
+  dateOfBirth DateTime?
+  dateOfDeath DateTime?
+
+  lifeStatus FamilyPersonLifeStatus @default(UNKNOWN)
+
+  status FamilyPersonStatus @default(UNVERIFIED)
+
+  invitedEmail String?
+
+  notes String?
+
+  personARelationships FamilyPersonRelationship[] @relation("FamilyPersonA")
+  personBRelationships FamilyPersonRelationship[] @relation("FamilyPersonB")
+
+  invitations FamilyPersonInvite[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // A registered user can have one person record per family.
+  @@unique([familyId, linkedUserId])
+  @@index([familyId])
+  @@index([linkedUserId])
+  @@index([firstName, lastName])
+  @@index([status])
+}
+
+model FamilyPersonRelationship {
+  id String @id @default(uuid())
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  personAId String
+  personA   FamilyPerson @relation("FamilyPersonA", fields: [personAId], references: [id], onDelete: Cascade)
+
+  personBId String
+  personB   FamilyPerson @relation("FamilyPersonB", fields: [personBId], references: [id], onDelete: Cascade)
+
+  // Relationship labels from each person's perspective.
+  personARelation RelationshipType
+  personBRelation RelationshipType
+
+  createdById String
+  createdBy   User   @relation("FamilyPersonRelationshipCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([familyId, personAId, personBId])
+  @@index([familyId])
+  @@index([personAId])
+  @@index([personBId])
+}
+
+model FamilyPersonInvite {
+  id String @id @default(uuid())
+
+  familyPersonId String
+  familyPerson   FamilyPerson @relation(fields: [familyPersonId], references: [id], onDelete: Cascade)
+
+  senderId String
+  sender   User   @relation("FamilyPersonInviteSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  invitedEmail String
+
+  // Store only a cryptographic hash of the invitation token.
+  tokenHash String @unique
+
+  status FamilyPersonInviteStatus @default(PENDING)
+
+  expiresAt DateTime
+
+  acceptedAt      DateTime?
+  emailVerifiedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([familyPersonId])
+  @@index([senderId])
+  @@index([invitedEmail])
+  @@index([status])
+}
+
+model EmailVerification {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  codeHash         String
+  registrationData Json
+  expiresAt        DateTime
+  attempts         Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+enum FeedbackCategory {
+  GENERAL
+  BUG_REPORT
+  FEATURE_REQUEST
+  UI_UX
+  PERFORMANCE
+  SECURITY
+  OTHER
+}
+
+enum FeedbackStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  REJECTED
+}
+
+model Feedback {
+  id         String           @id @default(uuid())
+  userId     String
+  category   FeedbackCategory @default(GENERAL)
+  subject    String
+  message    String
+  rating     Int?
+  page       String?
+  status     FeedbackStatus   @default(PENDING)
+  adminReply String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
