@@ -13,12 +13,14 @@ async function bootstrap() {
 
   // Increase JSON and URL-encoded request limits.
   app.use(express.json({ limit: "15mb" }));
-  app.use(express.urlencoded({
-    limit: "15mb",
-    extended: true,
-  }));
+  app.use(
+    express.urlencoded({
+      limit: "15mb",
+      extended: true,
+    }),
+  );
 
-  // Required when deployed behind a reverse proxy, such as Render.
+  // Trust reverse proxy.
   app.getHttpAdapter().getInstance().set("trust proxy", 1);
 
   // Serve uploaded images.
@@ -27,12 +29,28 @@ async function bootstrap() {
     express.static(join(process.cwd(), "uploads")),
   );
 
+  // CORS configuration.
   app.enableCors({
     origin: [
       "http://localhost:3000",
       "http://127.0.0.1:3000",
+      // Add your frontend Vercel domain here:
+      // "https://your-frontend.vercel.app",
+    ],
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
     ],
     credentials: true,
+    optionsSuccessStatus: 204,
   });
 
   app.useGlobalPipes(
@@ -46,13 +64,13 @@ async function bootstrap() {
   app.setGlobalPrefix("api");
 
   const port = Number(
-    process.env.PORT || process.env.INTERNAL_PORT || 5000
+    process.env.PORT || process.env.INTERNAL_PORT || 5000,
   );
 
   await app.listen(port, "0.0.0.0");
 
   console.log(
-    `Famzora API running at http://localhost:${port}/api`
+    `Famzora API running at http://localhost:${port}/api`,
   );
 }
 
